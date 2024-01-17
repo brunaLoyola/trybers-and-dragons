@@ -1,6 +1,7 @@
 import { EnergyType } from '../Energy';
 
 abstract class Archetype {
+  // Atributos protegidos que armazenam informações básicas sobre o arquétipo
   protected _name: string;
   protected _special: number;
   protected _cost: number;
@@ -11,6 +12,7 @@ abstract class Archetype {
     this._cost = cost;
   }
 
+  // Métodos de acesso para obter os atributos do arquétipo
   get name(): string {
     return this._name;
   }
@@ -23,10 +25,12 @@ abstract class Archetype {
     return this._cost;
   }
 
+  // Método  que será implementado pelas classes filhas
   static createdArchetypeInstances() {
     throw new Error('Not implemented');
   }
 
+  // Método para obter o tipo de energia associado ao arquétipo
   abstract get energyType(): EnergyType;
 }
 

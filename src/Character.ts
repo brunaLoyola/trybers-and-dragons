@@ -1,87 +1,41 @@
-import Energy from './Energy';
 import Fighter, { SimpleFighter } from './Fighter';
-import Race, { Dwarf, Elf, Halfling, Orc } from './Races';
-import Archetypes, { Mage, Necromancer, Ranger, Warrior } from './Archetypes';
+import Race, { Elf } from './Races';
+import Archetype, { Mage } from './Archetypes';
+import Energy from './Energy';
 import getRandomInt from './utils';
 
-class Character implements Fighter {
-  private generateAttribute = (): number => getRandomInt(1, 10);
-
+export default class Character implements Fighter {
   private _race: Race;
-  private _archetype: Archetypes;
+  private _archetype: Archetype;
+  private _maxLifePoints: number;
   private _lifePoints: number;
   private _strength: number;
   private _defense: number;
   private _dexterity: number;
-  private _energy?: Energy | undefined;
-  private _maxLifePoints: number;
+  private _energy: Energy;
 
-  constructor(name: string, raceType?: string, archType?: string) {
-    this._dexterity = this.generateAttribute();
-    this._race = this.createRace(raceType, name);
-    this._archetype = this.createArchetype(archType, name);
-    this._maxLifePoints = this.getMaxLifPoints();
-    this._lifePoints = this.maxLifePoints;
-    this._strength = this.generateAttribute();
-    this._defense = this.generateAttribute();
-    this._energy = this.generateEnergy(this._archetype);
-  }
+  constructor(name: string) {
+    // Atributos básicos são gerados aleatoriamente
+    this._dexterity = getRandomInt(1, 10);
 
-  private createRace(
-    raceType: string | undefined,
-    name: string,
-  ): Race {
-    switch (raceType) {
-      case 'dwarf':
-        return new Dwarf(name, this._dexterity);
-      case 'halfling':
-        return new Halfling(name, this._dexterity);
-      case 'orc':
-        return new Orc(name, this._dexterity);
-      default:
-        return new Elf(name, this._dexterity);
-    }
-  }
+    // Raça e arquétipo padrão são definidos
+    this._race = new Elf(name, this._dexterity);
+    this._archetype = new Mage(name);
 
-  private createArchetype = (
-    archType: string | undefined,
-    name: string,
-  ): Archetypes => {
-    const type = archType || 'Elf';
-
-    switch (type) {
-      case 'necromancer':
-        return new Necromancer(name);
-      case 'ranger':
-        return new Ranger(name);
-      case 'warrior':
-        return new Warrior(name);
-      default:
-        return new Mage(name);
-    }
-  };
-
-  private generateEnergy(archetype: Archetypes): Energy {
-    const type = archetype.energyType;
-    const amount = this.generateAttribute();
-    return { type_: type, amount };
-  }
-
-  private getMaxLifPoints(): number {
-    const { maxLifePoints } = this._race;
-    return Math.floor(maxLifePoints / 2);
+    // Pontos de vida, força, defesa e energia são inicializados
+    this._maxLifePoints = this._race.maxLifePoints / 2;
+    this._lifePoints = this._maxLifePoints;
+    this._strength = getRandomInt(1, 10);
+    this._defense = getRandomInt(1, 10);
+    this._energy = { type_: this._archetype.energyType, amount: getRandomInt(1, 10) };
   }
 
   get race(): Race {
     return this._race;
   }
 
-  get archetype(): Archetypes {
+  get archetype(): Archetype {
     return this._archetype;
-  }
-
-  get maxLifePoints(): number {
-    return this._maxLifePoints;
   }
 
   get lifePoints(): number {
@@ -100,51 +54,58 @@ class Character implements Fighter {
     return this._dexterity;
   }
 
-  get energy(): Energy | undefined {
-    if (this._energy) {
-      const type = this._energy.type_;
-      const { amount } = this._energy;
-      return { type_: type, amount };
-    }
-    return undefined;
+  get energy(): Energy {
+    // Retorna uma cópia do objeto de energia para evitar modificações externas
+    return { ...this._energy };
   }
 
   receiveDamage(attackPoints: number): number {
-    const dmg = attackPoints - this._defense;
-    if (dmg > 0) this._lifePoints -= dmg;
-    else this._lifePoints -= 1;
-    if (this._lifePoints < 1) this._lifePoints = -1;
+    // Calcula o dano recebido levando em conta a defesa do personagem
+    const damage = attackPoints - this._defense;
+
+    // Atualiza os pontos de vida
+    if (damage > 0) {
+      this._lifePoints -= damage;
+    } else {
+      this._lifePoints -= 1;
+    }
+
+    // Verifica se o personagem foi derrotado
+    if (this._lifePoints <= 0) {
+      this._lifePoints = -1;
+    }
+
     return this._lifePoints;
   }
 
-  attack(enemy: Fighter | SimpleFighter): void {
-    enemy.receiveDamage(this.strength);
+  attack(enemy: SimpleFighter): void {
+    // Ataque ao inimigo, causando dano igual à força do personagem
+    enemy.receiveDamage(this._strength);
   }
 
   levelUp(): void {
-    const randonMaxLife = this.generateAttribute();
-    const randonStrength = this.generateAttribute();
-    const randonDefense = this.generateAttribute();
-    const randonDexterity = this.generateAttribute();
+    // Incrementa os atributos ao subir de nível
+    this._strength += getRandomInt(1, 10);
+    this._dexterity += getRandomInt(1, 10);
+    this._defense += getRandomInt(1, 10);
 
-    this._maxLifePoints += randonMaxLife;
+    // Restaura a energia ao subir de nível
+    this._energy.amount = 10;
 
-    if (this.race.maxLifePoints < this._maxLifePoints) {
+    // Restaura os pontos de vida ao subir de nível
+    this._lifePoints = this._maxLifePoints;
+
+    // Incrementa os pontos de vida máximos com uma aleatoriedade
+    const incrementMaxLife = getRandomInt(1, 10);
+
+    // Verifica se os pontos de vida máximos ultrapassam o limite da raça
+    if (this._maxLifePoints + incrementMaxLife > this.race.maxLifePoints) {
       this._maxLifePoints = this.race.maxLifePoints;
+    } else {
+      this._maxLifePoints += incrementMaxLife;
     }
 
-    this._lifePoints = this.maxLifePoints;
-    this._strength += randonStrength;
-    this._dexterity += randonDexterity;
-    this._defense += randonDefense;
-    if (this._energy) this._energy.amount = 10;
-  }
-
-  special(): void {
-    if (this._energy) {
-      this._energy.amount -= 10;
-    }
+    // Atualiza os pontos de vida com os novos valores
+    this._lifePoints = this._maxLifePoints;
   }
 }
-
-export default Character;
